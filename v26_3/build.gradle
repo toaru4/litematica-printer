@@ -1,0 +1,49 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.3'
+}
+
+version = '3.4.10+mc26.3'
+group = 'me.aleksilassila.litematica'
+
+repositories {
+    maven { url = 'https://api.modrinth.com/maven' }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:26.3'
+    implementation 'net.fabricmc:fabric-loader:0.20.1'
+    implementation 'maven.modrinth:litematica:ZqV316KY'
+    implementation 'maven.modrinth:malilib:JX9bESec'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/litematica-printer.accesswidener')
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand(version: project.version) }
+}
+
+jar { from('../LICENSE.md') }
+
+tasks.register('portSmoke', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath.filter { it.exists() }
+    mainClass = 'PortSmoke'
+    systemProperty 'fabric.development', 'true'
+    systemProperty 'fabric.unitTest', 'true'
+    systemProperty 'fabric.classPathGroups', sourceSets.main.output.files.join(File.pathSeparator)
+    workingDir layout.buildDirectory.dir('port-smoke')
+    doFirst {
+        workingDir.mkdirs()
+        classpath = sourceSets.test.runtimeClasspath.filter { it.exists() }
+    }
+}
+check.dependsOn portSmoke
+test { failOnNoDiscoveredTests = false }
